@@ -22,6 +22,18 @@ test('everyday expenses are categorised', () => {
   assert.equal(pick('new shoes'), 'expense:shopping');
 });
 
+test('Indian shops and apps are categorised', () => {
+  assert.equal(pick('UPI/ZOMATO/289'), 'expense:food');
+  assert.equal(pick('DMart'), 'expense:groceries');
+  assert.equal(pick('BigBasket'), 'expense:groceries');
+  assert.equal(pick('Blinkit'), 'expense:groceries');
+  assert.equal(pick('Zepto'), 'expense:groceries');
+  assert.equal(pick('Rapido to college'), 'expense:transport');
+  assert.equal(pick('Flipkart'), 'expense:shopping');
+  assert.equal(pick('Myntra'), 'expense:shopping');
+  assert.equal(pick('Flipkart refund'), 'income:refunds');
+});
+
 test('income is detected from the reason', () => {
   assert.equal(pick('salary'), 'income:salary');
   assert.equal(pick('December salary'), 'income:salary');
