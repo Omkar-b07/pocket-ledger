@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Ledger</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <!-- Lock screen -->
+  <section id="lock" class="lock" hidden>
+    <div class="lock-card">
+      <img src="icons/icon128.png" alt="" width="64" height="64">
+      <h1>Pocket Ledger is locked</h1>
+      <p class="muted">Enter your passcode to see your finances.</p>
+      <form id="unlock-form" class="stack">
+        <input id="unlock-pass" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" required>
+        <button class="btn primary block" type="submit" id="unlock-btn">Unlock</button>
+        <p id="unlock-error" class="error" role="alert"></p>
+      </form>
+      <details class="forgot">
+        <summary>Forgot your passcode?</summary>
+        <p class="small muted">Your data is encrypted with your passcode and nobody, including the developers, can recover it. If you restore from a backup afterwards, you will not lose anything. Otherwise you can erase everything and start over.</p>
+        <button id="lock-wipe" class="btn danger small" type="button">Erase all data</button>
+      </details>
+    </div>
+  </section>
+
+  <div id="main" hidden>
+    <header class="top">
+      <div class="brand"><img src="icons/icon32.png" width="22" height="22" alt=""><span>Pocket Ledger</span></div>
+      <div class="top-actions">
+        <button id="btn-expand" class="icon-btn" type="button" title="Open in a full tab" aria-label="Open in a full tab">⤢</button>
+        <button id="btn-lock" class="icon-btn" type="button" title="Lock now" aria-label="Lock now" hidden>🔒</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" type="button" data-tab="add" aria-selected="true">Add</button>
+      <button role="tab" type="button" data-tab="history" aria-selected="false">History</button>
+      <button role="tab" type="button" data-tab="reports" aria-selected="false">Reports</button>
+      <button role="tab" type="button" data-tab="settings" aria-selected="false">Settings</button>
+    </nav>
+
+    <main>
+      <!-- ADD -->
+      <section id="tab-add" class="panel" role="tabpanel">
+        <div class="card today">
+          <div class="card-head"><h2>Today</h2><span id="today-date" class="muted small"></span></div>
+          <div class="stats3">
+            <div><span class="label">Income</span><strong id="today-income" class="pos"></strong></div>
+            <div><span class="label">Spent</span><strong id="today-expense" class="neg"></strong></div>
+            <div><span class="label">Net</span><strong id="today-net"></strong></div>
+          </div>
+          <div class="month-line small"><span>This month <span id="month-detail" class="muted"></span></span><b id="month-net"></b></div>
+          <div id="budget-box" class="budget" hidden>
+            <div class="budget-row small"><span id="budget-label"></span><span id="budget-left"></span></div>
+            <div class="bar"><div id="budget-fill"></div></div>
+          </div>
+        </div>
+
+        <form id="add-form" class="card add" autocomplete="off" novalidate data-type="expense">
+          <div class="row">
+            <label class="field grow"><span>Amount</span><input id="f-amount" inputmode="decimal" placeholder="0.00" aria-describedby="add-hint"></label>
+            <label class="field date"><span>Date</span><input id="f-date" type="date"></label>
+          </div>
+          <label class="field"><span>Reason</span><input id="f-reason" maxlength="120" placeholder="e.g. lunch, salary, sold AAPL shares"></label>
+          <div class="seg" id="f-type" role="radiogroup" aria-label="Type">
+            <button type="button" role="radio" data-type="expense" aria-checked="true">Expense</button>
+            <button type="button" role="radio" data-type="income" aria-checked="false">Income</button>
+          </div>
+          <label class="field"><span>Category <em id="f-auto" class="auto" hidden>auto</em></span><select id="f-category"></select></label>
+          <button class="btn primary block" type="submit">Add entry</button>
+          <p id="add-hint" class="hint">Just type the amount and reason. It picks income or expense and the category for you. Start with <b>+</b> for income or <b>−</b> for expense.</p>
+        </form>
+
+        <div class="card">
+          <div class="card-head"><h2>Recent</h2><button class="link" type="button" data-goto="history">See all</button></div>
+          <ul id="recent-list" class="entries"></ul>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="tab-history" class="panel" role="tabpanel" hidden>
+        <div class="filters">
+          <input id="h-search" type="search" placeholder="Search reason or category" aria-label="Search">
+          <div class="row">
+            <select id="h-type" aria-label="Type filter">
+              <option value="all">All types</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Income</option>
+            </select>
+            <input id="h-month" type="month" aria-label="Month filter">
+            <button id="h-clear" class="btn small" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="h-summary" class="summary-line small"></div>
+        <div id="history-list"></div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="tab-reports" class="panel" role="tabpanel" hidden>
+        <div class="seg" id="r-kind" role="radiogroup" aria-label="Period">
+          <button type="button" role="radio" data-kind="week" aria-checked="false">Week</button>
+          <button type="button" role="radio" data-kind="month" aria-checked="true">Month</button>
+          <button type="button" role="radio" data-kind="year" aria-checked="false">Year</button>
+        </div>
+        <div class="period-nav">
+          <button id="r-prev" class="icon-btn" type="button" aria-label="Previous period">‹</button>
+          <button id="r-label" class="period-label" type="button" title="Jump to current period"></button>
+          <button id="r-next" class="icon-btn" type="button" aria-label="Next period">›</button>
+        </div>
+        <div class="grid4">
+          <div class="card stat"><span class="label">Income</span><strong id="r-income" class="pos"></strong><span id="r-income-d" class="delta"></span></div>
+          <div class="card stat"><span class="label">Spent</span><strong id="r-expense" class="neg"></strong><span id="r-expense-d" class="delta"></span></div>
+          <div class="card stat"><span class="label">Net gain</span><strong id="r-net"></strong><span id="r-net-d" class="delta"></span></div>
+          <div class="card stat"><span class="label">Kept</span><strong id="r-rate"></strong><span id="r-rate-d" class="delta"></span></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><h2>Income vs spending</h2>
+            <div class="legend small"><span class="dot pos-bg"></span>Income <span class="dot neg-bg"></span>Spent</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="r-chart" role="img" aria-label="Bar chart of income and spending"></canvas>
+            <div id="r-tip" class="tip" hidden></div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card"><h2>Where your money went</h2><ul id="r-exp-cats" class="cats"></ul></div>
+          <div class="card"><h2>Where it came from</h2><ul id="r-inc-cats" class="cats"></ul></div>
+        </div>
+        <div class="card"><h2>Insights</h2><ul id="r-insights" class="insights"></ul></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="panel" role="tabpanel" hidden>
+        <div class="card stack">
+          <h2>Preferences</h2>
+          <label class="field"><span>Currency</span><select id="s-currency"></select></label>
+          <label class="field"><span>Monthly spending budget (optional)</span><input id="s-budget" inputmode="decimal" placeholder="e.g. 1500"></label>
+          <label class="field"><span>Week starts on</span>
+            <select id="s-weekstart"><option value="1">Monday</option><option value="0">Sunday</option></select>
+          </label>
+        </div>
+
+        <div class="card stack">
+          <h2>Privacy &amp; lock</h2>
+          <p id="s-lock-status" class="status small"></p>
+          <form id="s-pass-form" class="stack" autocomplete="off">
+            <input id="s-pass-current" type="password" placeholder="Current passcode" autocomplete="current-password" aria-label="Current passcode" hidden>
+            <input id="s-pass-new" type="password" placeholder="New passcode (at least 4 characters)" autocomplete="new-password" aria-label="New passcode">
+            <input id="s-pass-confirm" type="password" placeholder="Confirm new passcode" autocomplete="new-password" aria-label="Confirm new passcode">
+            <div class="row">
+              <button class="btn primary" type="submit" id="s-pass-save">Set passcode</button>
+              <button class="btn" type="button" id="s-pass-remove" hidden>Remove passcode</button>
+            </div>
+            <p id="s-pass-msg" class="small" role="status"></p>
+          </form>
+          <label class="field"><span>Auto-lock</span>
+            <select id="s-autolock">
+              <option value="0">Every time I close it</option>
+              <option value="1">After 1 minute</option>
+              <option value="5">After 5 minutes</option>
+              <option value="15">After 15 minutes</option>
+              <option value="60">After 1 hour</option>
+              <option value="-1">When the browser closes</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>Learned categories</h2>
+          <p class="muted small">When you change a category it picked for you, it remembers your choice for that reason next time.</p>
+          <ul id="s-rules" class="rules"></ul>
+        </div>
+
+        <div class="card stack">
+          <h2>Your data</h2>
+          <div class="btn-grid">
+            <button class="btn" type="button" id="s-export-csv">Export CSV</button>
+            <button class="btn" type="button" id="s-export-json">Back up (JSON)</button>
+            <button class="btn" type="button" id="s-import">Restore backup</button>
+          </div>
+          <input type="file" id="s-import-file" accept="application/json,.json" hidden>
+          <p class="muted small">Backup files are <b>not</b> encrypted, so keep them somewhere safe. Restoring adds entries you don't already have and never deletes anything.</p>
+          <button class="btn danger block" type="button" id="s-wipe">Delete all data</button>
+        </div>
+
+        <p class="about small muted">Pocket Ledger <span id="s-version"></span>. Your data never leaves this browser: there is no account, no server and no tracking.
+          <a href="https://github.com/ThevinduFernando2003/pocket-ledger" target="_blank" rel="noopener noreferrer">Source code, help &amp; feedback</a></p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit entry -->
+  <dialog id="edit-dialog" class="dialog" aria-labelledby="e-title">
+    <form id="edit-form" class="stack" novalidate>
+      <h2 id="e-title">Edit entry</h2>
+      <div class="seg" id="e-type" role="radiogroup" aria-label="Type">
+        <button type="button" role="radio" data-type="expense">Expense</button>
+        <button type="button" role="radio" data-type="income">Income</button>
+      </div>
+      <div class="row">
+        <label class="field grow"><span>Amount</span><input id="e-amount" inputmode="decimal"></label>
+        <label class="field date"><span>Date</span><input id="e-date" type="date"></label>
+      </div>
+      <label class="field"><span>Reason</span><input id="e-reason" maxlength="120"></label>
+      <label class="field"><span>Category</span><select id="e-category"></select></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="e-delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="e-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirm -->
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="cd-title">
+    <div class="stack">
+      <h2 id="cd-title"></h2>
+      <p id="cd-msg" class="muted"></p>
+      <input id="cd-input" autocomplete="off" aria-label="Confirmation" hidden>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="cd-cancel">Cancel</button>
+        <button type="button" class="btn primary" id="cd-ok">OK</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"><span id="toast-msg"></span><button id="toast-action" type="button" hidden></button></div>
+  <div id="fatal" class="fatal" hidden></div>
+</body>
+</html>

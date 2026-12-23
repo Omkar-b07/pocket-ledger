@@ -1,0 +1,24 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't paste real financial data. Use made-up numbers."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Type 12 in Amount\n2. Type 'lunch'\n3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Extension version and browser
+      placeholder: "Pocket Ledger 1.0.0, Chrome 131 on Windows 11"

@@ -1,0 +1,22 @@
+name: Category keyword suggestion
+description: A shop, app or word that lands in the wrong category
+labels: [keywords, good first issue]
+body:
+  - type: input
+    id: text
+    attributes:
+      label: What you typed as the reason
+      placeholder: "e.g. Arpico"
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Category it should go to
+      placeholder: "e.g. Groceries"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country (optional)
